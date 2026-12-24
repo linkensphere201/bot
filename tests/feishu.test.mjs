@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events';
 import { EventDispatcher } from '@larksuiteoapi/node-sdk';
 import { FeishuAdapter, parseEvent } from '../src/channels/feishu/adapter.mjs';
 import { taskAnswer } from '../src/channels/feishu/tasks.mjs';
-import { replyMarkdown } from '../src/channels/feishu/reply.mjs';
+import { formatFeishu, replyMarkdown } from '../src/channels/feishu/reply.mjs';
 import { Core } from '../src/core.ts';
 import {
   personalAnswer,
@@ -273,6 +273,14 @@ test('回复未确认时保留状态，不重复发出', async (t) => {
   await adapter.working;
   assert.equal(n, 1);
   assert.equal(adapter.db.prepare('select state from events').get().state, 'uncertain');
+});
+
+test('飞书展示层按 Unicode 码点限长，仅将带表头的表格转为卡片', () => {
+  const body = '问'.repeat(2999) + '🎯';
+  assert.equal(formatFeishu(body).text, body);
+  assert.equal(formatFeishu(body + '尾').text, body + '\n（内容较长，已截取前 3000 字）');
+  assert.equal(formatFeishu('任务 | 状态\n:--- | ---:\n01 | ✅').table, true);
+  assert.equal(formatFeishu('分隔线\n---|---').table, false);
 });
 
 test('富文本回复保留表格、链接和 Emoji，拒绝隐式 @，格式拒绝才退回文本', async () => {

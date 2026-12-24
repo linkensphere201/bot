@@ -1,6 +1,17 @@
+export function formatFeishu(body) {
+  const chars = Array.from(body);
+  const visible =
+    chars.length > 3000 ? chars.slice(0, 3000).join('') + '\n（内容较长，已截取前 3000 字）' : body;
+  const text = visible.replace(/<(?=\s*\/?\s*at\b)/gi, '＜');
+  const separator = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/;
+  const lines = text.split('\n');
+  const table = lines.some((line, i) => i > 0 && lines[i - 1].includes('|') && separator.test(line));
+  return { text, table };
+}
+
 // Only retry when Feishu explicitly rejects the message format. A timeout can mean it was delivered.
 export async function replyMarkdown(client, id, body, uuid) {
-  const text = body.replace(/<(?=\s*\/?\s*at\b)/gi, '＜');
+  const { text, table } = formatFeishu(body);
   const send = async (msg_type, content) => {
     const result = await client.im.v1.message.reply({
       path: { message_id: id },
@@ -8,8 +19,7 @@ export async function replyMarkdown(client, id, body, uuid) {
     });
     if (!result?.data?.message_id) throw Object.assign(Error('未确认送达'), { code: result?.code });
   };
-  // Match a Markdown table separator, including tables without outer pipes.
-  if (/^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*\r?$/m.test(text)) {
+  if (table) {
     try {
       await send('interactive', {
         schema: '2.0',

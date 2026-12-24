@@ -129,12 +129,7 @@ export class FeishuAdapter {
       if (this.stopping) return;
       mark.run('sending', app, e.id);
       try {
-        const answer = Array.from(e.answer);
-        const text =
-          answer.length > 3000
-            ? answer.slice(0, 3000).join('') + '\n（内容较长，已截取前 3000 字）'
-            : e.answer;
-        await this.reply(e.id, text, e.uuid);
+        await this.reply(e.id, e.answer, e.uuid);
         mark.run('sent', app, e.id);
       } catch {
         mark.run('uncertain', app, e.id);

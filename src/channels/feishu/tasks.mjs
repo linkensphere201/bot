@@ -29,7 +29,7 @@ const icons = {
   waiting_user: '❓',
   cancelled: '⛔',
 };
-function summary(row, table = false) {
+function summary(row, table = false, showDue = false) {
   const state = row.execution
     ? '委派' + execution[row.execution]
     : row.status === 'pending'
@@ -44,7 +44,11 @@ function summary(row, table = false) {
       .replaceAll('|', '｜')
       .replace(/([\\*_[\]~])/g, '\\$1');
   const status = icons[row.status] + ' ' + labels[row.status];
-  if (table) return '| ' + [title, status, state, row.due_date || '—'].join(' | ') + ' |';
+  if (table) {
+    const cells = [title, status, state];
+    if (showDue) cells.push(row.due_date || '—');
+    return '| ' + cells.join(' | ') + ' |';
+  }
   return (
     '**' + title + '**\n\n' + status + ' · ' + state + (row.due_date ? ' · 截止 ' + row.due_date : '')
   );
@@ -103,12 +107,13 @@ export function taskAnswer(core, question) {
     ...args,
     (page - 1) * 10,
   );
+  const showDue = rows.some((row) => row.due_date);
   return [
     '📋 **任务进度 · 共 ' + total + ' 项**' + (pages > 1 ? ' · 第 ' + page + '/' + pages + ' 页' : ''),
     '',
-    '| 任务 | 状态 | 执行 | 截止日期 |',
-    '| --- | --- | --- | --- |',
-    ...rows.map((row) => summary(row, true)),
+    '| 任务 | 状态 | 执行 |' + (showDue ? ' 截止 |' : ''),
+    '| --- | --- | --- |' + (showDue ? ' --- |' : ''),
+    ...rows.map((row) => summary(row, true, showDue)),
     '',
     '发送「任务 #编号」查看详情' +
       (page < pages ? '，在查询末尾加「第 ' + (page + 1) + ' 页」翻页' : ''),

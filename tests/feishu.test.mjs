@@ -172,6 +172,7 @@ test('飞书指定群读取实时任务，普通群、工单和写入保持隔�
   query('f', '天气如何');
   await adapter.working;
   assert.match(sent[0][1], /共 1 项[\s\S]*#1 比较路线 \| ⏳ 待处理 \| 未委派/);
+  assert.doesNotMatch(sent[0][1], /截止/);
   assert.equal(sent[1][1], '公共回答');
   assert.match(sent[2][1], /预算.*\n备注 · 备选方案/);
   assert.match(sent[3][1], /未找到/);
@@ -289,18 +290,19 @@ test('富文本回复保留表格、链接和 Emoji，拒绝隐式 @，格式拒
   );
   const [request] = calls;
   assert.equal(request.path.message_id, 'source');
-  assert.equal(request.data.msg_type, 'post');
-  const md = JSON.parse(request.data.content).zh_cn.content[0][0];
-  assert.equal(md.tag, 'md');
-  assert.equal(md.text, text.replaceAll('<', '＜'));
+  assert.equal(request.data.msg_type, 'interactive');
+  const md = JSON.parse(request.data.content).body.elements[0];
+  assert.equal(md.tag, 'markdown');
+  assert.equal(md.text_size, 'notation');
+  assert.equal(md.content, text.replaceAll('<', '＜'));
   await replyMarkdown(
-    mock((r) => (r.data.msg_type === 'post' ? { code: 230001 } : ok)),
+    mock((r) => (r.data.msg_type === 'text' ? ok : { code: r.data.msg_type === 'post' ? 230001 : 230099 })),
     'source',
     text,
     'uuid2',
   );
-  assert.equal(calls[2].data.msg_type, 'text');
-  assert.equal(calls[2].data.uuid, calls[1].data.uuid);
+  assert.deepEqual(calls.slice(1).map((r) => r.data.msg_type), ['interactive', 'post', 'text']);
+  assert.equal(calls[3].data.uuid, calls[1].data.uuid);
   await assert.rejects(
     replyMarkdown(
       mock(() => {
@@ -311,5 +313,7 @@ test('富文本回复保留表格、链接和 Emoji，拒绝隐式 @，格式拒
       'uuid3',
     ),
   );
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
+  await replyMarkdown(mock(() => ok), 'source', '普通消息 ✅', 'uuid4');
+  assert.equal(calls[5].data.msg_type, 'post');
 });

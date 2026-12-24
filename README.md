@@ -10,7 +10,9 @@
 
 ## Windows 双击启动
 
-双击 `dist\Start-Bot-Agent.cmd`。启动器会复用正在运行的本机服务，或在后台启动服务，然后打开默认浏览器。关闭网页不会停止服务。请保留项目目录结构，启动器依赖项目内的 scripts、src、public 和本机 Node.js 24、Codex 登录环境。运行 `npm run build` 会重新生成启动器。
+双击 `dist\Start-Bot-Agent.exe`。启动器会在后台启动或复用本机服务，打开默认浏览器，并在终端持续显示服务的标准输出和错误日志。关闭终端或网页不会停止服务。再次双击可重新查看日志。日志文件保存在 `.local`，停止服务可在项目根目录运行 `& ./scripts/stop-local.ps1`。
+
+请保留项目目录结构。启动器依赖项目内的 scripts、src、public、本机 Node.js 24 和 Codex 登录环境。在 Windows 上安装依赖后运行 `npm run build`，使用系统 .NET Framework 4 的 C# 编译器生成 EXE。可用参数 `-NoBrowser` 跳过打开浏览器，`-Once` 打印最近日志后退出。原 `dist\Start-Bot-Agent.cmd` 仍可用于无日志窗口的启动方式。
 
 ## 执行器设置
 

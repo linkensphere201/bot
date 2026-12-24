@@ -11,7 +11,7 @@
     "test": "node --test tests/*.test.mjs",
     "verify:codex": "node scripts/verify-codex.mjs",
     "check": "tsc --noEmit",
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('scripts/Start-Bot-Agent.cmd','dist/Start-Bot-Agent.cmd')\"",
+    "build": "tsc && node scripts/build-launcher.mjs",
     "backup": "node scripts/backup.mjs",
     "verify:web": "node scripts/verify-web.mjs",
     "measure": "node scripts/measure.mjs"

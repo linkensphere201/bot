@@ -58,7 +58,7 @@ export function taskAnswer(core, question) {
   const task = /任务|待办|委派进度|^\/tasks?\b/i.test(q);
   if (!task && !(id && /进度|进展|状态|详情|完成|怎么样|^[#＃]\s*\d+$/.test(q))) return null;
   if (/修改|删除|取消任务|标记|标为|新建|创建|开始执行|重新委派/.test(q))
-    return '这个群只支持查询任务。请在 Web 中执行变更。';
+    return '这个群只支持查询任务。';
   if (id) {
     const n = Number(id[1] ?? id[2]);
     if (!Number.isSafeInteger(n)) return '任务编号无效。';
@@ -97,7 +97,7 @@ export function taskAnswer(core, question) {
   const total = core.one("SELECT count(*) n FROM items i WHERE i.kind='task'" + where, ...args).n;
   if (!total) return '没有符合条件的任务。';
   const pages = Math.ceil(total / 10);
-  if (page < 1 || page > pages) return '共有 ' + pages + ' 页，请指定有效页码。';
+  if (page < 1 || page > pages) return '页码超出范围，共 ' + pages + ' 页。';
   const rows = core.all(
     select +
       where +
@@ -112,8 +112,5 @@ export function taskAnswer(core, question) {
     '| 任务 | 状态 | 执行 |' + (showDue ? ' 截止 |' : ''),
     '| --- | --- | --- |' + (showDue ? ' --- |' : ''),
     ...rows.map((row) => summary(row, true, showDue)),
-    '',
-    '发送「任务 ' + taskNumber(rows[0].id) + '」查看首条详情' +
-      (page < pages ? '，在查询末尾加「第 ' + (page + 1) + ' 页」翻页' : ''),
   ].join('\n');
 }

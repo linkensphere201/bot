@@ -172,7 +172,7 @@ test('飞书指定群读取实时任务，普通群、工单和写入保持隔�
   query('f', '天气如何');
   await adapter.working;
   assert.match(sent[0][1], /共 1 项[\s\S]*`01` 比较路线 \| ⏳ 待处理 \| 未委派/);
-  assert.match(sent[0][1], /发送「任务 01」/);
+  assert.ok(sent[0][1].endsWith('未委派 |'));
   assert.match(sent[2][1], /^`01` \*\*比较路线\*\*/);
   assert.equal(taskAnswer(core, '任务 01'), sent[2][1]);
   assert.match(taskAnswer(core, '任务 123'), /未找到任务 `123`/);
@@ -188,23 +188,28 @@ test('飞书指定群读取实时任务，普通群、工单和写入保持隔�
   for (let i = 0; i < 11; i++)
     db.itemAction('test', { action: 'create', kind: 'task', title: '其他' + i });
   assert.match(taskAnswer(core, '任务列表 第 2 页'), /比较路线 \| ✅ 已完成/);
-  assert.match(taskAnswer(core, '未完成任务'), /共 11 项/);
+  assert.match(taskAnswer(core, '未完成任务'), /共 11 项[\s\S]*第 1\/2 页[\s\S]*未委派 \|$/);
   assert.match(taskAnswer(core, '搜索任务 路线'), /共 1 项/);
 });
 test('飞书本人私聊走助理队列，共享 Web 默认聊天，重放不新增消息', async (t) => {
   const s = new Store(':memory:');
   t.after(() => s.close());
   s.set('thread_id', 'personal');
+  let prompt;
   const app = new Assistant(s, '.', {
     runtime: {
       resume: async () => 'fake',
-      start: async () => ({ status: 'completed', output: '已回复' }),
+      start: async (text) => {
+        prompt = text;
+        return { status: 'completed', output: '已回复' };
+      },
       close: async () => {},
     },
   });
   await app.start();
   const input = { uuid: 'private1', question: '个人问题' };
   for (let i = 0; i < 2; i++) assert.equal(await personalAnswer(app, input, () => false), '已回复');
+  assert.match(prompt, /只回答用户所问的结果/);
   assert.equal(app.core.one('select count(*) n from messages where conversation_id=2').n, 2);
   await app.close();
 });
@@ -248,6 +253,7 @@ test('群运行时只传群问题，禁用个人工具和本机扩展，使用�
   assert.equal(bound, 'group');
   const config = calls.find(([m]) => m === 'thread/start')[1];
   assert.equal(config.cwd, process.cwd());
+  assert.match(config.developerInstructions, /只回答用户所问的结果/);
   assert.equal(config.config.mcp_servers.local.enabled, false);
   assert.equal(config.config.plugins.plugin.enabled, false);
   assert.equal(config.config['features.shell_tool'], false);

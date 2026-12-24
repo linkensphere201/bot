@@ -119,7 +119,7 @@ export class FeishuAdapter {
         } catch {
           if (this.stopping) return;
           this.report('飞书请求执行失败');
-          e.answer = '本次请求未完成，请稍后重试。';
+          e.answer = '本次请求未完成。';
         }
         this.db
           .prepare('UPDATE events SET state=?,answer=? WHERE app=? AND id=?')

@@ -1,9 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireThat, keys, type Data } from './domain.ts';
 
 export function executorDefaults(root: string) {
-  const config = JSON.parse(readFileSync(join(root, 'executor.json'), 'utf8').replace(/^\uFEFF/, ''));
+  const local = join(root, 'executor.json');
+  const file = existsSync(local) ? local : join(root, 'executor.example.json');
+  const config = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   keys(config, ['provider', 'model', 'reasoningEffort', 'webSearch']);
   requireThat(
     config.provider === 'codex' &&

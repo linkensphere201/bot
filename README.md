@@ -18,7 +18,7 @@
 
 点击右上角“在线 ⚙”选择 Codex 提供的模型和推理强度。空闲时保存，下次执行生效。选择“恢复文件默认值”可清除 Web 覆盖。新请求的上下文详情会显示提交的模型和推理强度。
 
-配置优先级从高到低为环境变量 BOT_MODEL、BOT_REASONING_EFFORT，本机 SQLite settings 中的 executor 设置，最后为项目根目录的 [executor.json](executor.json)。环境变量指定其中任一项时 Web 仅供查看。文件中的 model 为 auto 时采用 Codex 目录默认模型。webSearch 支持 live、cached 和 disabled。修改文件后重启服务。当前只实现 codex 执行器。
+配置优先级从高到低为环境变量 BOT_MODEL、BOT_REASONING_EFFORT，本机 SQLite settings 中的 executor 设置，最后为项目根目录的 `executor.json`。没有本机配置时自动读取 [executor.example.json](executor.example.json)。自定义时将示例复制为 `executor.json`，该文件不提交 Git。环境变量指定其中任一项时 Web 仅供查看。文件中的 model 为 auto 时采用 Codex 目录默认模型。webSearch 支持 live、cached 和 disabled。修改文件后重启服务。当前只实现 codex 执行器。
 
 ## 聊天主题与待办
 

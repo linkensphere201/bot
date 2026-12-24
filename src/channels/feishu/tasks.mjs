@@ -21,22 +21,32 @@ const select =
   "SELECT i.id,i.title,i.description,i.status,i.priority,i.due_date,i.updated_at, (SELECT status FROM runs WHERE delegated_item=i.id ORDER BY rowid DESC LIMIT 1) AS execution FROM items i WHERE i.kind='task'";
 const time = (value) =>
   new Date(value).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0, 16);
-function summary(row) {
+const icons = {
+  pending: '⏳',
+  in_progress: '🔄',
+  done: '✅',
+  blocked: '⚠️',
+  waiting_user: '❓',
+  cancelled: '⛔',
+};
+function summary(row, table = false) {
   const state = row.execution
     ? '委派' + execution[row.execution]
     : row.status === 'pending'
       ? '未委派'
       : '个人待办';
-  return (
+  const title =
     '#' +
     row.id +
     ' ' +
-    row.title.replace(/\s+/g, ' ') +
-    ' · ' +
-    labels[row.status] +
-    ' · ' +
-    state +
-    (row.due_date ? ' · 截止 ' + row.due_date : '')
+    row.title
+      .replace(/\s+/g, ' ')
+      .replaceAll('|', '｜')
+      .replace(/([\\*_[\]~])/g, '\\$1');
+  const status = icons[row.status] + ' ' + labels[row.status];
+  if (table) return '| ' + [title, status, state, row.due_date || '—'].join(' | ') + ' |';
+  return (
+    '**' + title + '**\n\n' + status + ' · ' + state + (row.due_date ? ' · 截止 ' + row.due_date : '')
   );
 }
 
@@ -94,8 +104,12 @@ export function taskAnswer(core, question) {
     (page - 1) * 10,
   );
   return [
-    '任务进度 · 共 ' + total + ' 项' + (pages > 1 ? ' · 第 ' + page + '/' + pages + ' 页' : ''),
-    ...rows.map(summary),
+    '📋 **任务进度 · 共 ' + total + ' 项**' + (pages > 1 ? ' · 第 ' + page + '/' + pages + ' 页' : ''),
+    '',
+    '| 任务 | 状态 | 执行 | 截止日期 |',
+    '| --- | --- | --- | --- |',
+    ...rows.map((row) => summary(row, true)),
+    '',
     '发送「任务 #编号」查看详情' +
       (page < pages ? '，在查询末尾加「第 ' + (page + 1) + ' 页」翻页' : ''),
   ].join('\n');

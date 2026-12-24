@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 import { FeishuAdapter } from './adapter.mjs';
 import { taskAnswer } from './tasks.mjs';
+import { replyMarkdown } from './reply.mjs';
 import { CodexRuntime } from '../../runtime.ts';
 
 export function readConfig(data) {
@@ -149,13 +150,7 @@ export function startFeishu({ root, data, app, log = console.log }) {
           active = null;
         }
       },
-      reply: async (id, text, uuid) => {
-        const result = await client.im.v1.message.reply({
-          path: { message_id: id },
-          data: { msg_type: 'text', content: JSON.stringify({ text }), uuid },
-        });
-        if (!result.data?.message_id) throw Error('未确认送达');
-      },
+      reply: (id, text, uuid) => replyMarkdown(client, id, text, uuid),
     });
     const eventDispatcher = new sdk.EventDispatcher({ logger }).register({
       'im.message.receive_v1': async (event) => {

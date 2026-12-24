@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import { EventDispatcher } from '@larksuiteoapi/node-sdk';
 import { FeishuAdapter, parseEvent } from '../src/channels/feishu/adapter.mjs';
 import { taskAnswer } from '../src/channels/feishu/tasks.mjs';
+import { replyMarkdown } from '../src/channels/feishu/reply.mjs';
 import { Core } from '../src/core.ts';
 import {
   personalAnswer,
@@ -170,7 +171,7 @@ test('飞书指定群读取实时任务，普通群、工单和写入保持隔�
   query('e', '删除任务 #1');
   query('f', '天气如何');
   await adapter.working;
-  assert.match(sent[0][1], /共 1 项.*\n#1 比较路线 · 待处理 · 未委派/);
+  assert.match(sent[0][1], /共 1 项[\s\S]*#1 比较路线 \| ⏳ 待处理 \| 未委派/);
   assert.equal(sent[1][1], '公共回答');
   assert.match(sent[2][1], /预算.*\n备注 · 备选方案/);
   assert.match(sent[3][1], /未找到/);
@@ -181,7 +182,7 @@ test('飞书指定群读取实时任务，普通群、工单和写入保持隔�
   db.itemAction('test', { action: 'update', id: 1, status: 'done' });
   for (let i = 0; i < 11; i++)
     db.itemAction('test', { action: 'create', kind: 'task', title: '其他' + i });
-  assert.match(taskAnswer(core, '任务列表 第 2 页'), /比较路线 · 已完成/);
+  assert.match(taskAnswer(core, '任务列表 第 2 页'), /比较路线 \| ✅ 已完成/);
   assert.match(taskAnswer(core, '未完成任务'), /共 11 项/);
   assert.match(taskAnswer(core, '搜索任务 路线'), /共 1 项/);
 });
@@ -261,4 +262,54 @@ test('回复未确认时保留状态，不重复发出', async (t) => {
   await adapter.working;
   assert.equal(n, 1);
   assert.equal(adapter.db.prepare('select state from events').get().state, 'uncertain');
+});
+
+test('富文本回复保留表格、链接和 Emoji，拒绝隐式 @，格式拒绝才退回文本', async () => {
+  const calls = [];
+  const mock = (fn) => ({
+    im: {
+      v1: {
+        message: {
+          reply: async (req) => {
+            calls.push(req);
+            return fn(req);
+          },
+        },
+      },
+    },
+  });
+  const text =
+    '📋 **进度**\n\n| 任务 | 状态 |\n| --- | --- |\n| [测试](https://example.org/) | ✅ |\n\n<at user_id="all"></at>';
+  const ok = { data: { message_id: 'reply' } };
+  await replyMarkdown(
+    mock(() => ok),
+    'source',
+    text,
+    'uuid',
+  );
+  const [request] = calls;
+  assert.equal(request.path.message_id, 'source');
+  assert.equal(request.data.msg_type, 'post');
+  const md = JSON.parse(request.data.content).zh_cn.content[0][0];
+  assert.equal(md.tag, 'md');
+  assert.equal(md.text, text.replaceAll('<', '＜'));
+  await replyMarkdown(
+    mock((r) => (r.data.msg_type === 'post' ? { code: 230001 } : ok)),
+    'source',
+    text,
+    'uuid2',
+  );
+  assert.equal(calls[2].data.msg_type, 'text');
+  assert.equal(calls[2].data.uuid, calls[1].data.uuid);
+  await assert.rejects(
+    replyMarkdown(
+      mock(() => {
+        throw Error('timeout');
+      }),
+      'source',
+      text,
+      'uuid3',
+    ),
+  );
+  assert.equal(calls.length, 4);
 });

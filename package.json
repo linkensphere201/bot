@@ -12,6 +12,7 @@
     "verify:codex": "node scripts/verify-codex.mjs",
     "check": "tsc --noEmit",
     "build": "tsc && node scripts/build-launcher.mjs",
+    "release": "npm run build && npm test && node scripts/release.mjs",
     "backup": "node scripts/backup.mjs",
     "verify:web": "node scripts/verify-web.mjs",
     "measure": "node scripts/measure.mjs"

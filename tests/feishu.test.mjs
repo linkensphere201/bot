@@ -201,7 +201,7 @@ test('飞书本人私聊走助理队列，共享 Web 默认聊天，重放不新
       resume: async () => 'fake',
       start: async (text) => {
         prompt = text;
-        return { status: 'completed', output: '已回复' };
+        return { status: 'completed', output: '已回复\n如果需要，我还可以帮你做总结。' };
       },
       close: async () => {},
     },
@@ -231,7 +231,7 @@ test('群运行时只传群问题，禁用个人工具和本机扩展，使用�
         params: {
           threadId: 'group',
           turnId: 't',
-          item: { id: 'out', type: 'agentMessage', text: '群回答' },
+          item: { id: 'out', type: 'agentMessage', text: '群回答\n发送「任务 01」查看首条详情' },
         },
       });
       client.emit('notification', {

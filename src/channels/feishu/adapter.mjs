@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { prepareReply } from '../../response.ts';
 
 export function parseEvent(data, botId) {
   const { sender, message: m } = data ?? {};
@@ -105,7 +106,7 @@ export class FeishuAdapter {
         try {
           const answer = canReadTasks ? this.tasks(e.question) : null;
           if (answer !== null) {
-            e.answer = answer;
+            e.answer = prepareReply('task', e.question, answer).output;
             taskReply = true;
           } else if (e.is_group) {
             const thread = this.db

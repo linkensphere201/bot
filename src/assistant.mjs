@@ -1,5 +1,5 @@
 import { Core } from './core.ts';
-import { splitTitle } from './task-title.ts';
+import { prepareReply } from './response.ts';
 import { ContextBuilder } from './context.ts';
 import { CodexRuntime } from './runtime.ts';
 import { selectExecutor } from './executor.ts';
@@ -137,7 +137,7 @@ export class Assistant {
           store.finish(runId, 'failed', null, outcome.error ?? outcome.status);
           return;
         }
-        const reply = splitTitle(outcome.output || '');
+        const reply = prepareReply(run.delegated_item ? 'delivery' : 'personal', run.input, outcome.output);
         if (run.delegated_item) {
           const delivered = /^【已交付】\s*\n/.test(reply.output.trimStart());
           const body = reply.output
@@ -176,7 +176,7 @@ export class Assistant {
           store.event(runId, 'waiting', {});
           return;
         }
-        if (!outcome.output?.trim()) {
+        if (!reply.output.trim()) {
           store.finish(runId, 'failed', null, '未收到最终答复');
           return;
         }

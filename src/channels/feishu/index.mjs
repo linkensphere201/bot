@@ -6,7 +6,7 @@ import { FeishuAdapter } from './adapter.mjs';
 import { taskAnswer } from './tasks.mjs';
 import { replyMarkdown } from './reply.mjs';
 import { CodexRuntime } from '../../runtime.ts';
-import { resultOnly } from '../../context.ts';
+import { prepareReply, resultOnly } from '../../response.ts';
 
 export function readConfig(data) {
   const path = join(data, 'feishu.json');
@@ -73,7 +73,7 @@ export async function groupAnswer(runtime, e, thread, bind) {
       },
     });
     if (result.status !== 'completed') throw Error('未完成');
-    return result.output;
+    return prepareReply('group', e.question, result.output).output;
   } finally {
     await runtime.close();
   }

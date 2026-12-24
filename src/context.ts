@@ -2,8 +2,7 @@ import { Core } from './core.ts';
 import { privateText } from './knowledge.ts';
 import type { Data } from './domain.ts';
 
-export const resultOnly =
-  '本轮只回答用户所问的结果，不主动附加操作提示、下一步建议、邀约或追问。保留必要的来源和限制说明。仅在无法作答时提出必要的澄清问题。';
+import { resultOnly } from './response.ts';
 
 export class ContextBuilder {
   core: Core;
@@ -168,7 +167,7 @@ export class ContextBuilder {
     if (run.delegated_item)
       prompt +=
         '本轮为委派任务。仅进行资料查询、分析与文本交付，不修改事项、不外发、不执行外部操作。完成用户要求时首行单独写【已交付】，随后给出完整成果。信息不足、无法核实或无法完成时首行写【受阻】，随后说明原因和所需信息。状态和成果由应用保存。\n';
-    if (run.request_id?.startsWith('feishu-')) prompt += resultOnly + '\n';
+    if (!run.delegated_item) prompt += resultOnly + '\n';
     prompt +=
       '本轮用户请求：' +
       run.input +

@@ -1,0 +1,6 @@
+{
+  "provider": "codex",
+  "model": "auto",
+  "reasoningEffort": "low",
+  "webSearch": "live"
+}

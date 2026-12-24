@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#f6f8f8" />
+    <title>我的助理</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <button id="home">
+          <svg viewBox="0 0 36 36" width="35" height="35" aria-hidden="true">
+            <rect width="36" height="36" rx="11" fill="#107867" />
+            <path
+              d="M16 6C17 14 20 17 27 19C20 20 17 24 16 31C14 24 11 20 5 19C11 17 14 14 16 6"
+              fill="white"
+            />
+            <path d="M26 4Q26 9 31 10Q26 11 26 16Q25 11 20 10Q25 9 26 4" fill="#baf5db" /></svg
+          >我的助理
+        </button>
+        <nav id="navigation" aria-label="主导航"></nav>
+        <div class="tools">
+          <button id="search" aria-label="搜索" title="搜索 (Ctrl K)">
+            <i data-icon="search"></i><kbd>Ctrl K</kbd></button
+          ><button id="status" aria-label="执行器设置" title="执行器设置">连接中</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="loading">正在连接助理…</div>
+      <section id="pair" hidden>
+        <h1>连接助理</h1>
+        <form id="login">
+          <input
+            id="code"
+            aria-label="配对码"
+            inputmode="numeric"
+            placeholder="输入配对码"
+            maxlength="8"
+            required
+          /><button class="primary">配对</button>
+        </form>
+      </section>
+      <section id="overview" hidden>
+        <div class="hero">
+          <svg class="landscape" viewBox="0 0 760 195" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="fade">
+                <stop stop-color="white" stop-opacity="0" />
+                <stop offset=".31" stop-color="white" />
+                <stop offset=".86" stop-color="white" />
+                <stop offset="1" stop-color="white" stop-opacity="0" />
+              </linearGradient>
+              <mask id="sky"><rect width="760" height="195" fill="url(#fade)" /></mask>
+              <linearGradient id="fog" x1="0" x2="0" y1="0" y2="1">
+                <stop stop-color="#f6f8f8" stop-opacity="0" />
+                <stop offset=".94" stop-color="#f6f8f8" />
+              </linearGradient>
+              <radialGradient id="glow">
+                <stop stop-color="#ffe6b8" />
+                <stop offset="1" stop-color="#fff3d9" stop-opacity="0" />
+              </radialGradient>
+              <g id="pine" fill="#509788">
+                <path d="M0 0l-3 7h1l-3 6h2l-4 7h6v4h2v-4h6l-4-7h2L2 7h1Z" />
+              </g>
+            </defs>
+            <g mask="url(#sky)">
+              <ellipse cx="484" cy="68" rx="180" ry="80" fill="url(#glow)" />
+              <circle cx="484" cy="66" r="29" fill="#f7cb86" />
+              <path
+                fill="#dbece5"
+                d="M0 105L109 96 178 76 200 78 236 67 261 70 278 62 308 55 333 62 345 61 383 76 408 73 428 77 463 72 485 80 526 75 555 65 610 75 652 54 760 48V166H0Z"
+              />
+              <path
+                fill="#bcded3"
+                d="M0 85L113 92 184 74 229 87 264 82 299 86 339 78 385 86 421 91 461 86 497 89 540 70 565 67 582 60 612 57 633 47 655 48 684 39 732 46 760 42V170H0Z"
+              />
+              <path
+                fill="#93c8bb"
+                d="M0 135L89 92 141 84 159 88 196 82 228 91 272 87 290 91 324 90 351 96 407 104 438 101 494 94 526 92 570 79 605 80 645 74 675 62 708 59 760 65V172H0Z"
+              />
+              <path
+                fill="#68ad9e"
+                d="M0 136L60 115 134 90 171 95 222 92 254 100 301 104 376 126 459 117 527 99 590 92 625 79 649 79 673 69 704 70 737 53 760 54V180H0Z"
+              />
+              <g id="forest"></g>
+              <path fill="#509788" d="M460 129Q590 112 680 83L760 76V194H460Z" />
+              <g stroke="#577f78" fill="none" stroke-width="1.5" stroke-linecap="round">
+                <path d="M373 39q6 0 9 5q2-6 9-7M404 27q4-1 7 3q2-5 6-5M423 48q4 0 6 3q1-4 5-5" />
+              </g>
+              <rect width="760" height="126" y="69" fill="url(#fog)" />
+            </g>
+          </svg>
+          <div class="welcome">
+            <h1 id="greeting">你好</h1>
+            <time id="date"></time>
+          </div>
+          <form id="quick" class="composer">
+            <textarea
+              id="quickText"
+              rows="2"
+              maxlength="10000"
+              placeholder="有什么需要我帮忙的？"
+              aria-label="向助理提问"
+            ></textarea>
+            <div class="row">
+              <button type="button" id="web" aria-pressed="false">
+                <i data-icon="globe"></i>联网搜索</button
+              ><button type="button" id="quickTask"><i data-icon="square"></i>创建任务</button>
+              <button id="quickSend" class="primary icon" aria-label="发送消息">
+                <i data-icon="up"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+        <div id="stats"></div>
+        <div class="columns">
+          <section>
+            <div class="sectionHead">
+              <h2>最近聊天</h2>
+              <button data-page="chats">查看全部<i data-icon="next"></i></button>
+            </div>
+            <div id="chats" class="cards"></div>
+          </section>
+          <section>
+            <div class="sectionHead">
+              <h2>工单与任务</h2>
+              <button id="create" title="新建工单" aria-label="新建工单"><i data-icon="plus"></i></button
+              ><button data-page="work">查看全部<i data-icon="next"></i></button>
+            </div>
+            <div id="items" class="cards"></div>
+          </section>
+        </div>
+      </section>
+      <section id="page" hidden>
+        <div class="row">
+          <h1 id="pageTitle"></h1>
+          <button class="primary" id="pageAction"></button>
+        </div>
+        <div class="toolbar">
+          <div id="tabs"></div>
+          <label class="query"
+            ><i data-icon="search"></i
+            ><input id="keyword" type="search" placeholder="搜索" aria-label="搜索当前列表" /></label
+          ><select id="workStatus" aria-label="筛选状态" hidden></select>
+        </div>
+        <div id="results" class="cards"></div>
+      </section>
+    </main>
+    <dialog id="drawer" aria-labelledby="drawerTitle">
+      <div id="grip" role="separator" aria-label="拖动调整宽度" aria-orientation="vertical"></div>
+      <div class="row drawerHead">
+        <button id="back" class="icon" aria-label="返回" hidden><i data-icon="left"></i></button>
+        <h2 id="drawerTitle"></h2>
+        <button id="resize" class="icon" aria-label="切换宽度"><i data-icon="expand"></i></button
+        ><button id="dismiss" class="icon" aria-label="关闭详情"><i data-icon="close"></i></button>
+      </div>
+      <section id="chat" hidden>
+        <div class="row topic">
+          <select id="topic" aria-label="当前主题"></select
+          ><button id="newTopic">新主题</button><button id="library">资料</button
+          ><button class="icon" id="manage" aria-label="管理主题"><i data-icon="more"></i></button>
+        </div>
+        <div id="chatTabs"></div>
+        <div id="messages"></div>
+        <div id="pending" hidden><span id="pendingText"></span><button id="retry">重试</button></div>
+        <div id="reference" hidden></div>
+        <form id="form" class="composer">
+          <textarea
+            id="input"
+            rows="2"
+            required
+            maxlength="10000"
+            placeholder="发消息给助理…"
+            aria-label="消息"
+          ></textarea>
+          <div class="row">
+            <button id="send" class="primary">发送<i data-icon="up"></i></button>
+          </div>
+        </form>
+      </section>
+      <section id="detail" hidden>
+        <article id="item"></article>
+        <button id="edit" class="primary">在聊天中跟进</button>
+      </section>
+    </dialog>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <form id="sheet">
+        <div class="row">
+          <h2 id="modalTitle"></h2>
+          <button type="button" id="cancel" class="icon" aria-label="关闭">
+            <i data-icon="close"></i>
+          </button>
+        </div>
+        <div id="fields"></div>
+        <div id="modalError" role="alert"></div>
+        <button class="primary" id="commit">保存</button>
+      </form>
+    </dialog>
+    <div id="error" role="status" hidden></div>
+  </body>
+</html>

@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { equal, mobileServer } from './mobile.mjs';
 import { Store } from './store.mjs';
 import { Assistant } from './assistant.mjs';
+import { startFeishu } from './channels/feishu/index.mjs';
 
 const base = dirname(dirname(fileURLToPath(import.meta.url)));
 const root = import.meta.url.endsWith('/dist/src/server.mjs') ? dirname(base) : base;
@@ -15,7 +16,7 @@ mkdirSync(data, { recursive: true });
 // An OS-released exclusive port prevents two workers using the same database/thread.
 const port = Number(process.env.BOT_PORT ?? 8787);
 const token = randomBytes(32).toString('hex');
-let store, assistant;
+let store, assistant, feishu;
 const html = readFileSync(join(root, 'public/index.html'), 'utf8');
 const assets = new Map(
   ['/app.js', '/style.css'].map((path) => [path, readFileSync(join(root, 'public', path.slice(1)))]),
@@ -96,6 +97,14 @@ async function handle(req, res, remote = null) {
       disableMobile();
       return json(res, 200, { ok: true });
     }
+    if (req.url === '/api/feishu/reload' && req.method === 'POST') {
+      if (!admin) return deny();
+      if (closing || assistant.status !== 'ready' || feishu?.busy())
+        return json(res, 409, { error: '服务尚未就绪或飞书正在执行，请稍后重新加载' });
+      await feishu?.close();
+      feishu = startFeishu({ root, data, app: assistant });
+      return json(res, 200, { ok: true });
+    }
     if (req.url === '/api/shutdown' && !admin) return deny();
     if (req.url === '/api/shutdown' && req.method === 'POST') {
       assistant.stopping = true;
@@ -128,7 +137,10 @@ lock.listen(18787, '127.0.0.1', () => {
     console.log('已启用本机访问。');
     assistant
       .start()
-      .then(() => console.log(`Codex 已连接：${assistant.threadId}`))
+      .then(() => {
+        console.log(`Codex 已连接：${assistant.threadId}`);
+        if (!closing) feishu = startFeishu({ root, data, app: assistant });
+      })
       .catch((e) => console.error(`Codex 连接失败：${e.message}`));
   });
 });
@@ -142,6 +154,7 @@ async function shutdown() {
   closing = true;
   disableMobile();
   server.close();
+  await feishu?.close();
   await assistant?.close();
   store?.close();
   lock.close();

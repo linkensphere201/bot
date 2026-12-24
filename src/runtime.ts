@@ -47,6 +47,10 @@ export class CodexRuntime implements Runtime {
   }
   async resume(thread: string) {
     requireThat(thread, '缺少已绑定的 thread，已停止，未创建新对话');
+    return this.connect(thread);
+  }
+  async connect(thread: string | null, groupInstructions?: string) {
+    requireThat(thread || groupInstructions, '缺少会话');
     const c = this.client;
     c.on('notification', (m: Data) => this.notify(m));
     c.on('request', (m: Data) => this.request(m));
@@ -61,15 +65,33 @@ export class CodexRuntime implements Runtime {
     this.defaults = executorDefaults(this.root);
     this.selection = selectExecutor(this.models, this.defaults, this.override);
     const { model, reasoningEffort } = this.selection;
-    const result = await c.request('thread/resume', {
-      threadId: thread,
+    let isolation: Data = {};
+    if (groupInstructions) {
+      const { config } = await c.request('config/read', { cwd: this.root, includeLayers: false });
+      const disable = (entries: Data = {}) =>
+        Object.fromEntries(Object.keys(entries ?? {}).map((name) => [name, { enabled: false }]));
+      isolation = {
+        mcp_servers: disable(config.mcp_servers),
+        plugins: disable(config.plugins),
+        project_doc_max_bytes: 0,
+        'features.memories': false,
+        'features.multi_agent': false,
+        'features.plugins': false,
+        'features.js_repl': false,
+        'features.code_mode': false,
+        'features.unified_exec': false,
+        'features.view_image_tool': false,
+      };
+    }
+    const result = await c.request(thread ? 'thread/resume' : 'thread/start', {
+      ...(thread ? { threadId: thread, excludeTurns: true } : {}),
       cwd: this.root,
-      excludeTurns: true,
-      developerInstructions: instructions,
+      developerInstructions: groupInstructions ?? instructions,
       model,
       sandbox: 'read-only',
       approvalPolicy: 'untrusted',
       config: {
+        ...isolation,
         web_search: this.defaults.webSearch,
         'features.shell_tool': false,
         'features.apply_patch_freeform': false,
@@ -77,9 +99,9 @@ export class CodexRuntime implements Runtime {
         model_reasoning_effort: reasoningEffort,
       },
     });
-    requireThat(result.thread.id === thread, '恢复的 thread 不匹配');
+    requireThat(result.thread.id && (!thread || result.thread.id === thread), '恢复的 thread 不匹配');
     requireThat(result.thread.status?.type !== 'active', '已有执行正在使用此对话');
-    this.thread = thread;
+    this.thread = result.thread.id;
     return result.model as string;
   }
   request(m: Data) {

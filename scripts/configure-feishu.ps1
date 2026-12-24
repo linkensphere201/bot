@@ -2,6 +2,7 @@ param(
     [string]$AppId,
     [string]$OwnerOpenId,
     [string[]]$GroupChatIds,
+    [string[]]$TaskReadGroupIds,
     [switch]$ReplaceSecret,
     [switch]$Disable,
     [switch]$ShowIds,
@@ -22,6 +23,7 @@ if ($ShowIds) {
 if (-not $Reload) {
     $config=[PSCustomObject]@{enabled=$false;appId='';secretDpapi='';ownerOpenId='';groupChatIds=@()}
     if(Test-Path -LiteralPath $file){$config=Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json}
+    if(-not $config.PSObject.Properties['taskReadGroupIds']){Add-Member -InputObject $config -NotePropertyName taskReadGroupIds -NotePropertyValue @()}
     if(-not $Disable){
         if(-not $AppId -and -not $ReplaceSecret){$AppId=$config.appId}
         if(-not $AppId){$AppId=Read-Host 'Feishu App ID'}
@@ -30,6 +32,7 @@ if (-not $Reload) {
             $config.appId=$AppId
             $config.ownerOpenId=''
             $config.groupChatIds=@()
+            $config.taskReadGroupIds=@()
             $config.secretDpapi=''
         }
         if($ReplaceSecret -or -not $config.secretDpapi){
@@ -45,6 +48,11 @@ if (-not $Reload) {
         if($PSBoundParameters.ContainsKey('GroupChatIds')){
             foreach($id in $GroupChatIds){if($id -cnotmatch '^oc_[\w-]+$'){throw 'Invalid group chat_id'}}
             $config.groupChatIds=@($GroupChatIds)
+            $config.taskReadGroupIds=@($config.taskReadGroupIds | Where-Object { $config.groupChatIds -ccontains $_ })
+        }
+        if($PSBoundParameters.ContainsKey('TaskReadGroupIds')){
+            foreach($id in $TaskReadGroupIds){if($config.groupChatIds -cnotcontains $id){throw 'Group not authorized'}}
+            $config.taskReadGroupIds=@($TaskReadGroupIds)
         }
     }
     $config.enabled=-not $Disable

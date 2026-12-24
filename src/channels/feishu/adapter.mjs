@@ -34,7 +34,8 @@ export function parseEvent(data, botId) {
 
 // Separate spool. Never feed group events through the personal conversation builder.
 export class FeishuAdapter {
-  constructor({ config, dbPath, personal, group, reply, discover, report }) {
+  constructor({ config, dbPath, personal, group, reply, discover, report, tasks }) {
+    this.tasks = tasks;
     this.config = config;
     this.personal = personal;
     this.group = group;
@@ -83,7 +84,7 @@ export class FeishuAdapter {
   async drain() {
     const app = this.config.appId;
     const next = this.db.prepare(
-      "SELECT * FROM events WHERE app=? AND state IN ('queued','ready') ORDER BY rowid LIMIT 1",
+      "SELECT * FROM events WHERE app=? AND state IN ('queued','ready','task-ready') ORDER BY rowid LIMIT 1",
     );
     const mark = this.db.prepare('UPDATE events SET state=? WHERE app=? AND id=?');
     while (!this.stopping) {
@@ -93,10 +94,20 @@ export class FeishuAdapter {
         mark.run('revoked', app, e.id);
         continue;
       }
+      const canReadTasks = e.is_group && this.config.taskReadGroupIds?.includes(e.chat);
+      if (e.state === 'task-ready' && !canReadTasks) {
+        mark.run('revoked', app, e.id);
+        continue;
+      }
       if (e.state === 'queued') {
+        let taskReply = false;
         mark.run('running', app, e.id);
         try {
-          if (e.is_group) {
+          const answer = canReadTasks ? this.tasks(e.question) : null;
+          if (answer !== null) {
+            e.answer = answer;
+            taskReply = true;
+          } else if (e.is_group) {
             const thread = this.db
               .prepare('SELECT thread FROM threads WHERE app=? AND chat=?')
               .get(app, e.chat)?.thread;
@@ -111,8 +122,8 @@ export class FeishuAdapter {
           e.answer = '本次请求未完成，请稍后重试。';
         }
         this.db
-          .prepare("UPDATE events SET state='ready',answer=? WHERE app=? AND id=?")
-          .run(e.answer, app, e.id);
+          .prepare('UPDATE events SET state=?,answer=? WHERE app=? AND id=?')
+          .run(taskReply ? 'task-ready' : 'ready', e.answer, app, e.id);
       }
       if (this.stopping) return;
       mark.run('sending', app, e.id);

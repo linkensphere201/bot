@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
 import { FeishuAdapter } from './adapter.mjs';
+import { taskAnswer } from './tasks.mjs';
 import { CodexRuntime } from '../../runtime.ts';
 
 export function readConfig(data) {
@@ -10,9 +11,12 @@ export function readConfig(data) {
   if (!existsSync(path)) return null;
   const cfg = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
   if (cfg.enabled !== true) return null;
+  cfg.taskReadGroupIds ??= [];
   if (
     !/^cli_[0-9a-f]{16}$/i.test(cfg.appId) ||
     !Array.isArray(cfg.groupChatIds) ||
+    !Array.isArray(cfg.taskReadGroupIds) ||
+    cfg.taskReadGroupIds.some((id) => !cfg.groupChatIds.includes(id)) ||
     cfg.groupChatIds.some((id) => typeof id !== 'string' || !/^oc_[\w-]+$/.test(id)) ||
     (cfg.ownerOpenId && !/^ou_[\w-]+$/.test(cfg.ownerOpenId))
   )
@@ -134,6 +138,7 @@ export function startFeishu({ root, data, app, log = console.log }) {
           { mode: 0o600 },
         ),
       personal: (e) => personalAnswer(app, e, () => stopped),
+      tasks: (question) => taskAnswer(app.core, question),
       group: async (e, thread, bind) => {
         if (thread === app.threadId) throw Error('群聊隔离检查失败');
         active = new CodexRuntime(root, () => {});

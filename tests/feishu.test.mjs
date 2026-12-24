@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { EventDispatcher } from '@larksuiteoapi/node-sdk';
 import { FeishuAdapter, parseEvent } from '../src/channels/feishu/adapter.mjs';
+import { taskAnswer } from '../src/channels/feishu/tasks.mjs';
+import { Core } from '../src/core.ts';
 import {
   personalAnswer,
   groupAnswer,
@@ -145,6 +147,43 @@ test('官方事件分发器接收 v2，按消息去重，群会话隔离且复�
     ['c', '群答复'],
     ['d', '私人回答'],
   ]);
+});
+test('飞书指定群读取实时任务，普通群、工单和写入保持隔离', async (t) => {
+  const db = new Store(':memory:');
+  t.after(() => db.close());
+  const core = new Core(db);
+  const { item } = db.itemAction('test', {
+    action: 'create',
+    kind: 'task',
+    title: '比较路线',
+    description: '预算',
+  });
+  db.itemAction('test', { action: 'note', id: item.id, note: '备选方案' });
+  db.itemAction('test', { action: 'create', kind: 'ticket', title: '隐私工单' });
+  const { adapter, sent } = setup(t, { tasks: (q) => taskAnswer(core, q) });
+  adapter.config.taskReadGroupIds = ['oc_one'];
+  const query = (id, q, group = 'oc_one') => adapter.receive(event(id, group, 'ou_user', q), 'ou_bot');
+  query('a', '当前任务进度');
+  query('b', '当前任务进度', 'oc_two');
+  query('c', '任务 #1');
+  query('d', '任务 #2');
+  query('e', '删除任务 #1');
+  query('f', '天气如何');
+  await adapter.working;
+  assert.match(sent[0][1], /共 1 项.*\n#1 比较路线 · 待处理 · 未委派/);
+  assert.equal(sent[1][1], '公共回答');
+  assert.match(sent[2][1], /预算.*\n备注 · 备选方案/);
+  assert.match(sent[3][1], /未找到/);
+  assert.match(sent[4][1], /只支持查询/);
+  assert.equal(sent[5][1], '公共回答');
+  assert.doesNotMatch(JSON.stringify(sent), /隐私工单/);
+  assert.equal(db.detail(1).item.status, 'pending');
+  db.itemAction('test', { action: 'update', id: 1, status: 'done' });
+  for (let i = 0; i < 11; i++)
+    db.itemAction('test', { action: 'create', kind: 'task', title: '其他' + i });
+  assert.match(taskAnswer(core, '任务列表 第 2 页'), /比较路线 · 已完成/);
+  assert.match(taskAnswer(core, '未完成任务'), /共 11 项/);
+  assert.match(taskAnswer(core, '搜索任务 路线'), /共 1 项/);
 });
 test('飞书本人私聊走助理队列，共享 Web 默认聊天，重放不新增消息', async (t) => {
   const s = new Store(':memory:');

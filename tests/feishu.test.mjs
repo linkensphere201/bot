@@ -8,12 +8,30 @@ import {
   groupAnswer,
   readConfig,
   decryptSecret,
+  watchBot,
 } from '../src/channels/feishu/index.mjs';
 import { execFileSync } from 'node:child_process';
 import { CodexRuntime } from '../src/runtime.ts';
 import { Store } from '../src/store.mjs';
 import { Assistant } from '../src/assistant.mjs';
 
+test('飞书发布前 11205 不启用回复，发布后自动恢复', async (t) => {
+  let count = 0;
+  const logs = [];
+  const { promise, resolve } = Promise.withResolvers();
+  const stop = watchBot(
+    { request: async () => (++count === 1 ? { code: 11205 } : { bot: { open_id: 'ou_test' } }) },
+    (s) => logs.push(s),
+    resolve,
+    5,
+  );
+  t.after(stop);
+  const timeout = setTimeout(() => resolve('timeout'), 2000);
+  t.after(() => clearTimeout(timeout));
+  assert.equal(await promise, 'ou_test');
+  assert.match(logs[0], /11205/);
+  assert.equal(count, 2);
+});
 function event(id, chat = 'oc_one', user = 'ou_other', text = '问题') {
   const group = chat !== 'oc_dm';
   return {

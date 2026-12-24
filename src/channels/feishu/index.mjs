@@ -74,11 +74,45 @@ export async function groupAnswer(runtime, e, thread, bind) {
 }
 
 // Start returning immediately so an unavailable Feishu API cannot block Web startup.
+// The console checks for a live socket before the bot's first release.
+export function watchBot(client, log, onBot, delay = 30000) {
+  let cancelled = false,
+    timer;
+  async function check() {
+    let info;
+    try {
+      info = await client.request({ url: '/open-apis/bot/v3/info', method: 'GET' });
+    } catch (error) {
+      info = error.response?.data;
+    }
+    if (cancelled) return;
+    if (info?.bot?.open_id) {
+      log('飞书机器人身份已确认');
+      onBot(info.bot.open_id);
+      return;
+    }
+    if (!timer)
+      log(
+        Number(info?.code) === 11205
+          ? '飞书 11205，等待启用机器人能力并发布版本'
+          : '飞书机器人身份暂不可用，等待重试',
+      );
+    timer = setTimeout(check, delay);
+    timer.unref();
+  }
+  void check();
+  return () => {
+    cancelled = true;
+    clearTimeout(timer);
+  };
+}
+
 export function startFeishu({ root, data, app, log = console.log }) {
   let stopped = false,
     ws,
     adapter,
-    active;
+    active,
+    stopCheck;
   async function start() {
     const cfg = readConfig(data);
     if (!cfg) return;
@@ -88,10 +122,7 @@ export function startFeishu({ root, data, app, log = console.log }) {
     const logger = { debug: quiet, info: quiet, warn: quiet, error: quiet, trace: quiet };
     const credentials = { appId: cfg.appId, appSecret: decryptSecret(cfg), logger };
     const client = new sdk.Client(credentials);
-    const info = await client.request({ url: '/open-apis/bot/v3/info', method: 'GET' });
-    if (stopped) return;
-    const bot = info.bot?.open_id;
-    if (!bot) throw Error('机器人身份不可用');
+    let bot;
     adapter = new FeishuAdapter({
       config: cfg,
       dbPath: join(data, 'feishu.sqlite'),
@@ -127,10 +158,14 @@ export function startFeishu({ root, data, app, log = console.log }) {
       },
     });
     const ready = () => {
-      if (!stopped) {
-        log('飞书长连接已就绪');
-        adapter.pump();
-      }
+      if (stopped) return;
+      log('飞书长连接已就绪');
+      if (bot) adapter.pump();
+      else
+        stopCheck ??= watchBot(client, log, (id) => {
+          bot = id;
+          adapter.pump();
+        });
     };
     ws = new sdk.WSClient({
       ...credentials,
@@ -146,6 +181,7 @@ export function startFeishu({ root, data, app, log = console.log }) {
     busy: () => !!adapter?.working,
     async close() {
       stopped = true;
+      stopCheck?.();
       ws?.close({ force: true });
       if (active) await active.interrupt().catch(() => {});
       await adapter?.close();

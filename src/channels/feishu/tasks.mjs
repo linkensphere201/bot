@@ -29,28 +29,26 @@ const icons = {
   waiting_user: '❓',
   cancelled: '⛔',
 };
+const taskNumber = (id) => String(id).padStart(2, '0');
 function summary(row, table = false, showDue = false) {
   const state = row.execution
     ? '委派' + execution[row.execution]
     : row.status === 'pending'
       ? '未委派'
       : '个人待办';
-  const title =
-    '#' +
-    row.id +
-    ' ' +
-    row.title
-      .replace(/\s+/g, ' ')
-      .replaceAll('|', '｜')
-      .replace(/([\\*_[\]~])/g, '\\$1');
+  const number = '`' + taskNumber(row.id) + '` ';
+  const title = row.title
+    .replace(/\s+/g, ' ')
+    .replaceAll('|', '｜')
+    .replace(/([\\*_[\]~`])/g, '\\$1');
   const status = icons[row.status] + ' ' + labels[row.status];
   if (table) {
-    const cells = [title, status, state];
+    const cells = [number + title, status, state];
     if (showDue) cells.push(row.due_date || '—');
     return '| ' + cells.join(' | ') + ' |';
   }
   return (
-    '**' + title + '**\n\n' + status + ' · ' + state + (row.due_date ? ' · 截止 ' + row.due_date : '')
+    number + '**' + title + '**\n\n' + status + ' · ' + state + (row.due_date ? ' · 截止 ' + row.due_date : '')
   );
 }
 
@@ -65,7 +63,7 @@ export function taskAnswer(core, question) {
     const n = Number(id[1] ?? id[2]);
     if (!Number.isSafeInteger(n)) return '任务编号无效。';
     const row = core.one(select + ' AND i.id=?', n);
-    if (!row) return '未找到任务 #' + n + '。';
+    if (!row) return '未找到任务 `' + taskNumber(n) + '`。';
     const notes = core.all(
       "SELECT json_extract(data,'$.note') note FROM item_events WHERE item_id=? AND action='note' ORDER BY id DESC LIMIT 3",
       n,
@@ -115,7 +113,7 @@ export function taskAnswer(core, question) {
     '| --- | --- | --- |' + (showDue ? ' --- |' : ''),
     ...rows.map((row) => summary(row, true, showDue)),
     '',
-    '发送「任务 #编号」查看详情' +
+    '发送「任务 ' + taskNumber(rows[0].id) + '」查看首条详情' +
       (page < pages ? '，在查询末尾加「第 ' + (page + 1) + ' 页」翻页' : ''),
   ].join('\n');
 }

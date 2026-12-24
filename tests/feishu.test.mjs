@@ -171,7 +171,11 @@ test('飞书指定群读取实时任务，普通群、工单和写入保持隔�
   query('e', '删除任务 #1');
   query('f', '天气如何');
   await adapter.working;
-  assert.match(sent[0][1], /共 1 项[\s\S]*#1 比较路线 \| ⏳ 待处理 \| 未委派/);
+  assert.match(sent[0][1], /共 1 项[\s\S]*`01` 比较路线 \| ⏳ 待处理 \| 未委派/);
+  assert.match(sent[0][1], /发送「任务 01」/);
+  assert.match(sent[2][1], /^`01` \*\*比较路线\*\*/);
+  assert.equal(taskAnswer(core, '任务 01'), sent[2][1]);
+  assert.match(taskAnswer(core, '任务 123'), /未找到任务 `123`/);
   assert.doesNotMatch(sent[0][1], /截止/);
   assert.equal(sent[1][1], '公共回答');
   assert.match(sent[2][1], /预算.*\n备注 · 备选方案/);
